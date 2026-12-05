@@ -25,6 +25,7 @@
 2. **Watchdog Overshoot & False Trigger (Module B)**
 
    * **What happened:** The first version of `Vision_control_node.py` checked the watchdog every `0.1s` (10 Hz). When the video ended, it triggered late at `0.60s` instead of `0.50s`:
+
      ```text
      [INFO] [1796384495.835102502] [vision_control_node]: VisionControlNode started. Listening on /manual_override.
      [WARN] [1796384511.427316115] [vision_control_node]: WATCHDOG TRIGGERED: No camera frames for 0.60s. Stopping vehicle.
@@ -83,12 +84,11 @@
 
 **Mandatory Before vs. After Measurements:**
 
-| Metric | Before (`ekf_buggy.yaml`) | After (`ekf_fixed.yaml` + Static TF) | 
-| ----- | ----- | ----- | 
-| **Terminal Warnings (`ekf_node`)** | `[PASTE YOUR EXACT TERMINAL 2 WARNING FROM ekf_buggy.yaml HERE]` | **Zero warnings** | 
-| **`tf2_echo base_footprint imu_link`** | `Invalid frame ID "imu_link" ... frame does not exist` | `Translation: [0.000, 0.000, 0.250]` (clean) | 
-| **`ros2 topic hz /odometry/filtered`** | `~29.998 Hz` (blind prediction due to `0.01s` timeout) | `19.997 Hz` (`min: 0.049s`, `max: 0.051s`, `std dev: 0.00028s`) | 
-
+| Metric                                         | Before (`ekf_buggy.yaml`)                                        | After (`ekf_fixed.yaml` + Static TF)                                  |
+| ---------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| **Terminal Warnings (`ekf_node`)**     | `[PASTE YOUR EXACT TERMINAL 2 WARNING FROM ekf_buggy.yaml HERE]` | **Zero warnings**                                                 |
+| **`tf2_echo base_footprint imu_link`** | `Invalid frame ID "imu_link" ... frame does not exist`           | `Translation: [0.000, 0.000, 0.250]` (clean)                          |
+| **`ros2 topic hz /odometry/filtered`** | `~29.998 Hz` (blind prediction due to `0.01s` timeout)         | `19.997 Hz` (`min: 0.049s`, `max: 0.051s`, `std dev: 0.00028s`) |
 
 ---
 
@@ -105,3 +105,24 @@
 
 * `mock_nav2_server.py` loaded `SmacPlannerHybrid`, `RegulatedPurePursuitController`, and the `0.8m × 0.6m` rectangular footprint (`[[0.4, 0.3], [0.4, -0.3], [-0.4, -0.3], [-0.4, 0.3]]`).
 * In RViz2 (`Fixed Frame: map`), the rectangular footprint moved toward the 3 green waypoint spheres and stopped immediately mid-path when `/pause_nav` (`True`) was published.
+* Kill All Duplicate `mock_nav2_server.py` Processes
+
+  * pkill -f mock_nav2_server.py 	# killing any process
+  * ps aux | grep mock_nav2_server.py  		# to check this process is running or not
+
+
+
+  bug:-
+
+  Encounter this error failed with `TaskResult.UNKNOWN` because **two instances of `mock_nav2_server.py` are running at the same time** (that's what triggered `There may be more than one action server for the action 'follow_waypoints'`), and calling `navigator.cancelTask()` inside `pause_callback` caused a recursive spin hang.
+
+  $ python3 nav2_commander_task.py
+  [INFO] [1796510626.186254146] [basic_navigator]: Sending 3-waypoint mission to follow_waypoints...
+  [INFO] [1796510626.187080608] [basic_navigator]: Following 3 goals....
+  [ERROR] [1796510626.198212369] [basic_navigator]: Navigation mission ended with result: TaskResult.UNKNOWN
+
+fixed : -
+
+Moving `navigator.cancelTask()` into the `while` loop takes 30 seconds and ensures:
+
+* **Clean exit:** The script stops and exits on its own the moment `/pause_nav` (`True`) arrives—no `Ctrl+C` needed.

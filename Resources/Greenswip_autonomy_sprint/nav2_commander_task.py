@@ -17,7 +17,6 @@ def make_waypoint(navigator: BasicNavigator, x: float, y: float) -> PoseStamped:
 
 def main():
     rclpy.init()
-    # Implement your BasicNavigator waypoint execution and /pause_nav interrupt handler here
     navigator = BasicNavigator()
 
     # Track /pause_nav interrupt state
@@ -29,9 +28,8 @@ def main():
             navigator.get_logger().warn(
                 'PAUSE_NAV RECEIVED (True): Immediately aborting active navigation task!'
             )
-            navigator.cancelTask()
 
-    # BasicNavigator inherits from rclpy.node.Node, so we can subscribe directly on it
+    # Subscribe directly on BasicNavigator (inherits from rclpy.node.Node)
     navigator.create_subscription(Bool, '/pause_nav', pause_callback, 10)
 
     # Define 3 waypoints in the 'map' frame
@@ -44,10 +42,11 @@ def main():
     navigator.get_logger().info('Sending 3-waypoint mission to follow_waypoints...')
     navigator.followWaypoints(waypoints)
 
-    # Monitor mission progress and spin callbacks to catch /pause_nav
+    # Monitor mission progress and cancel from the main loop to avoid nested spin
     while not navigator.isTaskComplete():
         rclpy.spin_once(navigator, timeout_sec=0.1)
         if pause_requested['flag']:
+            navigator.cancelTask()
             break
 
     result = navigator.getResult()
