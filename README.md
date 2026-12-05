@@ -20,18 +20,19 @@ This repository contains the completed 3 modules, configuration fixes, and debug
 
 ## Repository Structure
 
-| File                                  | Description                                                                                                                 |
-| :------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------- |
-| `mock_sensors.py`                   | Publishes simulated `/wheel/odom` (20 Hz), `/imu/data` (20 Hz), and `base_footprint → base_link` static TF.          |
-| `ekf_buggy.yaml`                    | Original buggy `robot_localization` config (kept for baseline comparison).                                                |
-| `ekf_fixed.yaml`                    | Fixed EKF config (resolved timeout, frequency alignment, and conflicting yaw/acceleration fusion).                          |
-| `Vision_control_node.py`            | Completed Module B perception-to-control node with deadband, turn slowdown, `/manual_override`, and 0.5s safety watchdog. |
-| `sample_path.mp4`                   | 15-second test video feed for Module B.                                                                                     |
-| `nav2_params_snippet.yaml`          | Configured for 0.8m × 0.6m Ackermann vehicle with 1.2m min turning radius (RPP + Smac Hybrid-A* + rectangular footprint).  |
-| `nav2_commander_task.py`            | Completed Module C `BasicNavigator` 3-waypoint mission with `/pause_nav` immediate abort.                               |
-| `mock_nav2_server.py`               | Lightweight mock Nav2 action server (updated with `MultiThreadedExecutor` for live goal cancellation).                    |
-| `module_a.rviz` / `module_c.rviz` | Saved RViz2 visualization configs for Modules A and C.                                                                      |
-| `DEBUG_LOG.md`                      | Detailed AI-assisted debugging log, before/after measurements, and root-cause analysis.                                     |
+| File | Description |
+| :--- | :--- |
+| `mock_sensors.py` | Publishes simulated `/wheel/odom` (20 Hz), `/imu/data` (20 Hz), and `base_footprint → base_link` static TF. |
+| `ekf_buggy.yaml` | Original buggy `robot_localization` config (kept for baseline comparison). |
+| `ekf_fixed.yaml` | Fixed EKF config (resolved timeout, frequency alignment, and conflicting yaw/acceleration fusion). |
+| `Vision_control_node.py` | Completed Module B perception-to-control node with deadband, turn slowdown, `/manual_override`, and 0.5s safety watchdog. |
+| `sample_path.mp4` | 15-second test video feed for Module B. |
+| `nav2_params_snippet.yaml` | Configured for 0.8m × 0.6m Ackermann vehicle with 1.2m min turning radius (RPP + Smac Hybrid-A* + rectangular footprint). |
+| `nav2_commander_task.py` | Completed Module C `BasicNavigator` 3-waypoint mission with `/pause_nav` immediate abort. |
+| `mock_nav2_server.py` | Lightweight mock Nav2 action server (updated with `MultiThreadedExecutor` for live goal cancellation). |
+| `module_a.rviz` | Saved RViz2 config for Module A (`odom` fixed frame, TF tree, and `/odometry/filtered` display). |
+| `module_c.rviz` | Saved RViz2 config for Module C (`map` fixed frame, rectangular footprint polygon, waypoint markers, and simulated pose). |
+| `DEBUG_LOG.md` | Detailed AI-assisted debugging log, before/after measurements, and root-cause analysis. |                             |
 
 ---
 
@@ -61,7 +62,11 @@ Open **4 terminals**:
 4. **Terminal 4 — Verify & Visualize:**
    ```bash
    ros2 run tf2_ros tf2_echo base_footprint imu_link
+   ```
+   ```bash
    ros2 topic hz /odometry/filtered
+   ```
+   ```bash
    ros2 run rviz2 rviz2 -d module_a.rviz
    ```
 
@@ -73,22 +78,23 @@ Open **4 terminals**:
 
 Open **3 terminals**:
 
-1. **Terminal 1 — Monitor `/cmd_vel` (start this first):**
-
-   ```bash
-   ros2 topic echo /cmd_vel
-   ```
-2. **Terminal 2 — Run Vision Control Node:**
+1. **Terminal 1 — Run Vision Control Node:**
 
    ```bash
    python3 Vision_control_node.py --ros-args -p video_path:=sample_path.mp4
+   ```
+2. **Terminal 2 — Monitor `/cmd_vel` (start this to check):**
+
+   ```bash
+   ros2 topic pub --once /pause_nav std_msgs/msg/Bool "{data: true}"
    ```
 3. **Terminal 3 — Test Manual Override (during the 15-second video):**
 
    ```bash
    # Halt immediately (0.0 linear, 0.0 angular)
    ros2 topic pub --once /manual_override std_msgs/msg/Bool "{data: true}"
-
+   ```
+   ```bash
    # Release override to resume tracking
    ros2 topic pub --once /manual_override std_msgs/msg/Bool "{data: false}"
    ```
