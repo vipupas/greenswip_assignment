@@ -5,11 +5,22 @@
 * **AI Tool:** Google Gemini
 * **Approach:** Instead of copy-pasting everything at once, I debugged one module at a time, ran every command live on Ubuntu + ROS 2 Humble, and fixed issues whenever the terminal or RViz2 showed unexpected behavior.
 * **Key Prompts I Used:**
+
   * *"Explain what they are asking in this assignment and what I should do."*
   * *"Let's solve Module A step by step — teach me how to debug and verify each issue."*
   * *"Should I change `imu.child_frame_id = 'base_link'` in `mock_sensors.py`?"*
   * *"Why did `static_transform_publisher` show a deprecated warning? What is the new style?"*
   * *"Explain Module B in a simpler way (deadband, turn slowdown, override, watchdog)."*
+
+  ## ROS 2 Debugging Commands I Used
+
+
+  * **`ros2 node list`** — Lists all currently active ROS 2 nodes  .
+  * **`ros2 topic list`** — Lists all active topics .
+  * **`ros2 topic echo /topic`** — Prints live messages from a topic (e.g., `/cmd_vel`, `/odometry/filtered`) to verify output values.
+  * **`ros2 topic hz /topic`** — Measures the live publishing rate (Hz) and timing jitter of a topic .
+  * **`ros2 topic pub --once /topic <type> "{data: true}"`** — Publishes a single test message to specfic topic like /cmd vel .
+  * **`ros2 run rqt_graph rqt_graph`** — Opens a visual graph of all active nodes and topic connections to inspect data flow.
 
 ---
 
